@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-SHOP - Katalog Mie Sedaap</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; scroll-behavior: smooth; }
+        .cart-modal { transition: transform 0.3s ease-in-out; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-900">
+
+    <nav class="bg-white border-b sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <i data-lucide="shopping-bag" class="text-blue-600"></i>
+                <span class="text-xl font-bold tracking-tight text-blue-600">E-SHOP</span>
+            </div>
+            <button onclick="toggleCart()" class="relative p-2 hover:bg-gray-100 rounded-full transition">
+                <i data-lucide="shopping-cart"></i>
+                <span id="cart-count" class="absolute top-0 right-0 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+            </button>
+        </div>
+    </nav>
+
+    <header class="bg-blue-600 text-white py-12 text-center px-4">
+        <h1 class="text-3xl font-bold mb-2">Katalog Produk Terupdate</h1>
+        <p class="opacity-90">Pilih produk favorit Anda dan pesan langsung via WhatsApp</p>
+    </header>
+
+    <main id="produk" class="container mx-auto px-4 py-12">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8" id="product-list">
+            </div>
+    </main>
+
+    <div id="cart-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-[60] hidden" onclick="toggleCart()"></div>
+    
+    <div id="cart-sidebar" class="fixed right-0 top-0 h-full w-full max-w-md bg-white z-[70] shadow-2xl translate-x-full cart-modal overflow-y-auto p-6 flex flex-col">
+        <div class="flex justify-between items-center border-b pb-4 mb-4">
+            <h3 class="text-xl font-bold flex items-center gap-2">
+                <i data-lucide="shopping-cart"></i> Keranjang
+            </h3>
+            <button onclick="toggleCart()" class="p-2 hover:bg-gray-100 rounded-full">
+                <i data-lucide="x"></i>
+            </button>
+        </div>
+        
+        <div id="cart-items" class="flex-grow space-y-4">
+            </div>
+
+        <div class="border-t pt-4 mt-4">
+            <div class="flex justify-between text-xl font-bold mb-6">
+                <span>Total:</span>
+                <span id="cart-total" class="text-blue-600">Rp 0</span>
+            </div>
+            <button onclick="checkoutWhatsApp()" class="w-full bg-green-600 hover:bg-green-700 text-white py-4 rounded-xl font-bold flex justify-center items-center space-x-2 transition shadow-lg">
+                <i data-lucide="message-circle"></i>
+                <span>Pesan Sekarang (WhatsApp)</span>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Data Produk - Pastikan format penulisan benar
+        const products = [
+            { 
+                id: 1, 
+                name: "Mie Sedaap Soto", 
+                price: 4000,
+                image: "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=400", // Placeholder gambar mie
+                desc: "Mie instan sedaap dengan koya gurih rasa soto asli." 
+            },
+            { 
+                id: 2, 
+                name: "Mie Sedaap Ayam Bawang", 
+                price: 4000,
+                image: "https://images.unsplash.com/photo-1612927601601-6638404737ce?w=400", 
+                desc: "Mie instan sedaap dengan aroma kaldu ayam bawang yang khas." 
+            },
+            { 
+                id: 3, 
+                name: "Mie Sedaap Laksa", 
+                price: 4000, 
+                image: "https://images.unsplash.com/photo-1552611052-33e04de081de?w=400",
+                desc: "Mie instan sedaap rasa laksa Singapura yang kental dan gurih."
+            },
+            { 
+                id: 4, 
+                name: "Mie Sedaap Goreng", 
+                price: 4000, 
+                image: "https://images.unsplash.com/photo-1526318896980-cf78c088247c?w=400",
+                desc: "Mie instan goreng dengan kriuk-kriuk renyah."
+            }
+        ];
+
+        // Ambil data keranjang dari LocalStorage (agar tidak hilang saat refresh)
+        let cart = JSON.parse(localStorage.getItem('eshop_cart')) || [];
+
+        // Render Produk ke Layar
+        const productList = document.getElementById('product-list');
+        function renderProducts() {
+            productList.innerHTML = '';
+            products.forEach(product => {
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-2xl shadow-sm border border-gray-100 p-4 hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1";
+                card.innerHTML = `
+                    <img src="${product.image}" alt="${product.name}" class="w-full h-48 object-cover rounded-xl mb-4">
+                    <h3 class="font-bold text-lg mb-1">${product.name}</h3>
+                    <p class="text-sm text-gray-500 mb-4 h-10 line-clamp-2">${product.desc}</p>
+                    <div class="flex justify-between items-center mt-auto">
+                        <span class="font-bold text-blue-600 text-lg">Rp ${product.price.toLocaleString('id-ID')}</span>
+                        <button onclick="addToCart(${product.id})" class="bg-blue-600 hover:bg-blue-700 text-white p-2.5 rounded-xl transition shadow-md active:scale-95">
+                            <i data-lucide="plus" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                `;
+                productList.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        // Kontrol Sidebar Keranjang
+        function toggleCart() {
+            const sidebar = document.getElementById('cart-sidebar');
+            const overlay = document.getElementById('cart-overlay');
+            sidebar.classList.toggle('translate-x-full');
+            overlay.classList.toggle('hidden');
+        }
+
+        // Tambah ke Keranjang
+        function addToCart(id) {
+            const product = products.find(p => p.id === id);
+            const inCart = cart.find(item => item.id === id);
+            
+            if (inCart) {
+                inCart.qty++;
+            } else {
+                cart.push({ ...product, qty: 1 });
+            }
+            
+            updateCart();
+            // Jika sidebar masih tertutup, buka secara otomatis saat tambah barang
+            if (document.getElementById('cart-sidebar').classList.contains('translate-x-full')) {
+                toggleCart();
+            }
+        }
+
+        // Update UI Keranjang & Simpan Data
+        function updateCart() {
+            const cartItems = document.getElementById('cart-items');
+            const cartCount = document.getElementById('cart-count');
+            const cartTotal = document.getElementById('cart-total');
+            
+            cartItems.innerHTML = '';
+            let total = 0; 
+            let count = 0;
+
+            if (cart.length === 0) {
+                cartItems.innerHTML = '<p class="text-center text-gray-400 mt-10">Keranjang masih kosong</p>';
+            }
+
+            cart.forEach(item => {
+                total += item.price * item.qty;
+                count += item.qty;
+                const itemEl = document.createElement('div');
+                itemEl.className = "flex items-center space-x-4 bg-gray-50 p-3 rounded-xl border border-gray-100";
+                itemEl.innerHTML = `
+                    <img src="${item.image}" class="w-14 h-14 object-cover rounded-lg">
+                    <div class="flex-grow">
+                        <div class="text-sm font-bold">${item.name}</div>
+                        <div class="text-xs text-gray-500">Rp ${item.price.toLocaleString('id-ID')} x ${item.qty}</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                         <button onclick="changeQty(${item.id}, -1)" class="p-1 hover:bg-gray-200 rounded text-gray-600">-</button>
+                         <button onclick="removeFromCart(${item.id})" class="text-red-400 hover:text-red-600 transition">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                `;
+                cartItems.appendChild(itemEl);
+            });
+
+            cartCount.innerText = count;
+            cartTotal.innerText = `Rp ${total.toLocaleString('id-ID')}`;
+            
+            // Simpan ke LocalStorage
+            localStorage.setItem('eshop_cart', JSON.stringify(cart));
+            lucide.createIcons();
+        }
+
+        // Fungsi Hapus & Edit Jumlah
+        function removeFromCart(id) {
+            cart = cart.filter(item => item.id !== id);
+            updateCart();
+        }
+
+        function changeQty(id, delta) {
+            const item = cart.find(i => i.id === id);
+            if (item) {
+                item.qty += delta;
+                if (item.qty <= 0) return removeFromCart(id);
+                updateCart();
+            }
+        }
+
+        // Checkout via WhatsApp
+        function checkoutWhatsApp() {
+    if (cart.length === 0) return alert("Ups, keranjang Anda masih kosong!");
+    
+    // Anda bisa menambahkan prompt sederhana untuk nama
+    const namaPembeli = prompt("Masukkan nama Anda:");
+    if (!namaPembeli) return alert("Nama harus diisi untuk memesan.");
+
+    let text = `*PESANAN BARU - E-SHOP*\n`;
+    text += `Nama Pembeli: ${namaPembeli}\n`;
+    text += `--------------------------\n`;
+    
+    let grandTotal = 0;
+    cart.forEach(item => {
+        const subtotal = item.price * item.qty;
+        text += `• ${item.name} (${item.qty}x)\n`;
+        grandTotal += subtotal;
+    });
+    
+    text += `--------------------------\n`;
+    text += `*Total: Rp ${grandTotal.toLocaleString('id-ID')}*`;
+    
+    const phone = "6283800221925";
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank');
+}
+            
+            // Nomor WA tujuan (Ganti sesuai nomor Anda)
+            const phone = "6283800221925";
+            window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank');
+        }
+
+        // Inisialisasi awal
+        window.onload = () => {
+            renderProducts();
+            updateCart(); // Load data dari localstorage
+        };
+    </script>
+</body>
+</html>
